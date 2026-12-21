@@ -682,7 +682,7 @@
 
 	<script src="index.js"></script>
 	<script>
-	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6942868,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6822896,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const GODOT_THREADS_ENABLED = false;
 	const engine = new Engine(GODOT_CONFIG);
 
@@ -722,7 +722,26 @@
 		}
 
 		const gameCanvas = document.getElementById('canvas');
-		gameCanvas.inert = true;
+		        // Mirror the WebGL scissor flag so repeated state queries need no GPU round trip.
+        const acquire = gameCanvas.getContext.bind(gameCanvas);
+        gameCanvas.getContext = function(type, ...args) {
+            const gl = acquire(type, ...args);
+            if (!gl || type !== 'webgl2') return gl;
+            gameCanvas.getContext = acquire;
+            const query = gl.getParameter.bind(gl);
+            let clipped = gl.isEnabled(gl.SCISSOR_TEST);
+            gameCanvas.addEventListener('webglcontextrestored', () => clipped = false);
+            for (const method of ['enable','disable']) {
+                const apply = gl[method].bind(gl);
+                gl[method] = cap => {
+                    apply(cap);
+                    if (cap === gl.SCISSOR_TEST) clipped = method === 'enable';
+                };
+            }
+            gl.getParameter = key => key === gl.SCISSOR_TEST && !gl.isContextLost() ? clipped : query(key);
+            return gl;
+        };
+gameCanvas.inert = true;
 		let bootReady = false, fadeTimer = 0, retryTimer = 0;
 		const full = window.__TRACOVID_IS_FULLSCREEN__;
 		function updateBoot() {
@@ -764,6 +783,37 @@
 		});
 		updateBoot();
 
+        // Keep the game ticking when a visible embedded tab stops receiving frames.
+        const frame = window.requestAnimationFrame.bind(window);
+        const cancel = window.cancelAnimationFrame.bind(window);
+        const pending = new Map();
+        let fallbackUntil = 0, lastFrame = 0;
+        window.requestAnimationFrame = callback => {
+            if (document.hidden) return frame(callback);
+            const id = frame(time => {
+                if (!pending.has(id)) return;
+                clearTimeout(pending.get(id));
+                pending.delete(id);
+                lastFrame = performance.now();
+                callback(time);
+            });
+            const timer = setTimeout(() => {
+                if (document.hidden || !pending.has(id)) return;
+                pending.delete(id);
+                cancel(id);
+                const now = performance.now();
+                lastFrame = now;
+                fallbackUntil = now + 250;
+                callback(now);
+            }, performance.now() < fallbackUntil ? Math.max(4, 1000 / 60 - (performance.now() - lastFrame)) : 50);
+            pending.set(id, timer);
+            return id;
+        };
+        window.cancelAnimationFrame = id => {
+            clearTimeout(pending.get(id));
+            pending.delete(id);
+            cancel(id);
+        };
 		engine.startGame({
 			onProgress: function (current, total) {
 				if (total > 0) {
