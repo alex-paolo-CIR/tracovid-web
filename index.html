@@ -696,11 +696,12 @@
 
 		if (statusSub) {
 			statusSub.textContent = dev.isIOS
-				? 'MODE IPHONE · TACTILE + TIR AUTO'
+				? 'MODE IOS · TACTILE + TIR AUTO'
 				: (dev.isMobile ? 'MODE MOBILE · PLEIN ÉCRAN + TIR AUTO' : 'ST. LAZARUS HOSPITAL · WEBGL2');
 		}
 
 		function showError(err) {
+			enterBtn.style.display = "none";
 			console.error(err);
 			statusText.textContent = 'ERREUR DE CHARGEMENT';
 			statusNotice.style.display = 'block';
@@ -720,6 +721,49 @@
 			return;
 		}
 
+		const gameCanvas = document.getElementById('canvas');
+		gameCanvas.inert = true;
+		let bootReady = false, fadeTimer = 0, retryTimer = 0;
+		const full = window.__TRACOVID_IS_FULLSCREEN__;
+		function updateBoot() {
+			if (!full()) {
+				clearTimeout(fadeTimer);
+				fadeTimer = 0;
+				statusOverlay.classList.remove('hidden');
+				enterBtn.style.display = 'block';
+				enterBtn.textContent = 'ACTIVER LE PLEIN \u00c9CRAN';
+				return;
+			}
+			clearTimeout(retryTimer);
+			statusNotice.style.display = 'none';
+			enterBtn.style.display = 'none';
+			if (!bootReady || fadeTimer) return;
+			statusOverlay.classList.add('hidden');
+			fadeTimer = setTimeout(() => {
+				if (!full()) return updateBoot();
+				for (const event of events) document.removeEventListener(event, updateBoot);
+				window.__TRACOVID_STOP_BOOT_ECG__?.();
+				statusOverlay.remove();
+				gameCanvas.inert = false;
+				gameCanvas.focus();
+			}, 450);
+		}
+		const events = ['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'];
+		for (const event of events) document.addEventListener(event, updateBoot);
+		enterBtn.addEventListener('click', () => {
+			window.__TRACOVID_REQUEST_FULLSCREEN__();
+			window.__TRACOVID_UNLOCK_AUDIO__?.();
+			clearTimeout(retryTimer);
+			retryTimer = setTimeout(() => {
+				updateBoot();
+				if (!full()) {
+					enterBtn.textContent = 'R\u00c9ESSAYER';
+					statusSub.textContent = 'PLEIN \u00c9CRAN REQUIS POUR LE MENU';
+				}
+			}, 1200);
+		});
+		updateBoot();
+
 		engine.startGame({
 			onProgress: function (current, total) {
 				if (total > 0) {
@@ -736,19 +780,8 @@
 		}).then(() => {
 			if (window.__TRACOVID_SET_PROGRESS__) window.__TRACOVID_SET_PROGRESS__(100, true);
 			statusText.textContent = 'HÔPITAL PRÊT';
-			if (enterBtn) {
-				enterBtn.textContent = 'ACC?DER AU MENU';
-                enterBtn.style.display = 'block';
-				enterBtn.addEventListener('click', () => {
-					if (window.__TRACOVID_UNLOCK_AUDIO__) window.__TRACOVID_UNLOCK_AUDIO__();
-					
-					statusOverlay.classList.add('hidden');
-					setTimeout(() => {
-						if (window.__TRACOVID_STOP_BOOT_ECG__) window.__TRACOVID_STOP_BOOT_ECG__();
-						statusOverlay.remove();
-					}, 450);
-				}, { once: true });
-			}
+			bootReady = true;
+			updateBoot();
 		}, showError);
 	})();
 	</script>
