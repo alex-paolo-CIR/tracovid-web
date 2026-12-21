@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<meta name="apple-mobile-web-app-title" content="TRACOVID">
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="theme-color" content="#07090b">
+	<meta name="description" content="TRACOVID: St. Lazarus Hospital — PS2-era wheelchair survival-horror comedy playable on Web & iPhone.">
+	<title>TRACOVID: St. Lazarus Hospital</title>
+	<style>
+		:root {
+			--sat: env(safe-area-inset-top, 0px);
+			--sar: env(safe-area-inset-right, 0px);
+			--sab: env(safe-area-inset-bottom, 0px);
+			--sal: env(safe-area-inset-left, 0px);
+		}
+
+		* {
+			box-sizing: border-box;
+			-webkit-tap-highlight-color: transparent;
+			-webkit-touch-callout: none;
+			-webkit-user-select: none;
+			user-select: none;
+		}
+
+		html, body {
+			margin: 0;
+			padding: 0;
+			width: 100%;
+			height: 100%;
+			height: 100dvh;
+			overflow: hidden;
+			background: #06080a;
+			color: #efe7d6;
+			font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+			overscroll-behavior: none;
+			touch-action: none;
+			position: fixed;
+			inset: 0;
+		}
+
+		#canvas {
+			display: block;
+			width: 100%;
+			height: 100%;
+			touch-action: none;
+			outline: none;
+		}
+
+		#safe-probe {
+			position: fixed;
+			top: var(--sat);
+			right: var(--sar);
+			bottom: var(--sab);
+			left: var(--sal);
+			pointer-events: none;
+			visibility: hidden;
+		}
+
+		#status {
+			position: fixed;
+			inset: 0;
+			z-index: 20;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			align-items: center;
+			padding: max(20px, var(--sat)) max(24px, var(--sar)) max(20px, var(--sab)) max(24px, var(--sal));
+			background:
+				radial-gradient(ellipse at 50% 35%, rgba(44, 62, 46, 0.28), rgba(6, 8, 10, 0.96) 72%),
+				repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 3px),
+				#07090b;
+			transition: opacity 0.35s ease;
+		}
+
+		#status.hidden {
+			opacity: 0;
+			pointer-events: none;
+		}
+
+		.crt-card {
+			width: min(460px, 92vw);
+			padding: 24px 22px 20px;
+			background: linear-gradient(180deg, rgba(18, 22, 24, 0.94), rgba(10, 12, 14, 0.97));
+			border: 2px solid #4d5854;
+			box-shadow:
+				0 18px 50px rgba(0, 0, 0, 0.78),
+				inset 0 1px 0 rgba(255, 255, 255, 0.14),
+				inset 0 0 28px rgba(100, 255, 116, 0.06);
+			text-align: center;
+		}
+
+		.title-badge {
+			font-size: clamp(26px, 6vw, 38px);
+			font-weight: 800;
+			letter-spacing: 0.14em;
+			color: #d6f88c;
+			text-shadow: 0 0 16px rgba(132, 240, 96, 0.35), 0 2px 0 #141a12;
+			margin: 0 0 4px;
+		}
+
+		.subtitle {
+			font-size: 11px;
+			letter-spacing: 0.22em;
+			color: #ffcf5c;
+			opacity: 0.9;
+			margin-bottom: 18px;
+		}
+
+		.ecg-wrap {
+			height: 44px;
+			margin: 0 auto 14px;
+			background: #060d08;
+			border: 1px solid #2b4231;
+			overflow: hidden;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.ecg-svg {
+			width: 100%;
+			height: 36px;
+		}
+
+		.ecg-line {
+			fill: none;
+			stroke: #64ff74;
+			stroke-width: 2.2;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			stroke-dasharray: 420;
+			stroke-dashoffset: 420;
+			animation: ecg-sweep 2.2s linear infinite;
+			filter: drop-shadow(0 0 5px rgba(100, 255, 116, 0.65));
+		}
+
+		@keyframes ecg-sweep {
+			to { stroke-dashoffset: 0; }
+		}
+
+		.bar-shell {
+			width: 100%;
+			height: 16px;
+			background: #090c0d;
+			border: 1px solid #495452;
+			padding: 2px;
+			margin-bottom: 10px;
+		}
+
+		#progress-fill {
+			height: 100%;
+			width: 4%;
+			background: linear-gradient(90deg, #56c93d, #d6f88c);
+			box-shadow: 0 0 10px rgba(154, 248, 108, 0.5);
+			transition: width 0.14s ease-out;
+		}
+
+		#status-text {
+			font-size: 12px;
+			color: #cfd8cc;
+			letter-spacing: 0.06em;
+			min-height: 18px;
+		}
+
+		#status-notice {
+			display: none;
+			margin-top: 14px;
+			padding: 12px;
+			background: rgba(112, 26, 26, 0.85);
+			border: 1px solid #d95a4e;
+			color: #ffe3dc;
+			font-size: 12px;
+			line-height: 1.45;
+			text-align: left;
+			white-space: pre-wrap;
+		}
+
+		#tap-gate {
+			display: none;
+			margin-top: 16px;
+			width: 100%;
+			padding: 14px 18px;
+			background: linear-gradient(180deg, #3c5436, #233320);
+			border: 2px solid #a8e64c;
+			color: #f4f8e6;
+			font-family: inherit;
+			font-size: 15px;
+			font-weight: 700;
+			letter-spacing: 0.12em;
+			cursor: pointer;
+			box-shadow: 0 6px 22px rgba(120, 230, 80, 0.25);
+		}
+
+		#tap-gate:active {
+			transform: scale(0.98);
+		}
+
+		.hint-footer {
+			margin-top: 12px;
+			font-size: 10px;
+			color: #8f9a94;
+			letter-spacing: 0.08em;
+		}
+	</style>
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+	<div id="safe-probe" aria-hidden="true"></div>
+	<canvas id="canvas">Your browser does not support WebGL2 canvas.</canvas>
+	<noscript>JavaScript is required to play TRACOVID.</noscript>
+
+	<div id="status">
+		<div class="crt-card">
+			<h1 class="title-badge">TRACOVID</h1>
+			<div class="subtitle">ST. LAZARUS HOSPITAL // WEB &amp; MOBILE</div>
+			<div class="ecg-wrap">
+				<svg class="ecg-svg" viewBox="0 0 360 40" preserveAspectRatio="none">
+					<path class="ecg-line" d="M0,22 L70,22 L82,19 L92,22 L115,22 L124,28 L134,5 L144,35 L154,22 L176,22 L188,16 L202,22 L270,22 L282,19 L292,22 L315,22 L324,28 L334,5 L344,35 L354,22 L360,22"/>
+				</svg>
+			</div>
+			<div class="bar-shell"><div id="progress-fill"></div></div>
+			<div id="status-text">INITIALIZING WARD A...</div>
+			<button id="tap-gate" type="button">TAP TO ENTER HOSPITAL</button>
+			<div id="status-notice"></div>
+			<div class="hint-footer" id="device-hint">WASD/ZQSD + MOUSE · TOUCH READY ON IPHONE</div>
+		</div>
+	</div>
+
+	<script>
+	(function () {
+		const ua = navigator.userAgent || '';
+		const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+		const isAndroid = /Android/i.test(ua);
+		const isTouch = (navigator.maxTouchPoints > 0) || ('ontouchstart' in window);
+		const isMobile = isIOS || isAndroid || (isTouch && Math.min(window.screen.width, window.screen.height) <= 1024);
+
+		window.__TRACOVID_DEVICE__ = { isIOS, isAndroid, isTouch, isMobile };
+		window.__TRACOVID_SAFE__ = { top: 0, right: 0, bottom: 0, left: 0 };
+
+		function updateSafeArea() {
+			const probe = document.getElementById('safe-probe');
+			if (!probe) return;
+			const rect = probe.getBoundingClientRect();
+			window.__TRACOVID_SAFE__ = {
+				left: Math.max(0, Math.round(rect.left)),
+				top: Math.max(0, Math.round(rect.top)),
+				right: Math.max(0, Math.round(window.innerWidth - rect.right)),
+				bottom: Math.max(0, Math.round(window.innerHeight - rect.bottom))
+			};
+		}
+		window.addEventListener('resize', updateSafeArea, { passive: true });
+		window.addEventListener('orientationchange', () => setTimeout(updateSafeArea, 180), { passive: true });
+		updateSafeArea();
+
+		// Prevent Safari pinch-zoom and accidental pull-to-refresh during wheelchair gameplay
+		document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+		document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+		document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+		const hint = document.getElementById('device-hint');
+		if (hint && isMobile) {
+			hint.textContent = isIOS
+				? 'IPHONE TOUCH READY · LANDSCAPE RECOMMENDED'
+				: 'MOBILE TOUCH READY · LANDSCAPE RECOMMENDED';
+		}
+
+		// Track WebAudio AudioContexts created by Godot so iOS Safari unlocks audio immediately on first tap!
+		const trackedContexts = [];
+		const NativeAC = window.AudioContext || window.webkitAudioContext;
+		if (NativeAC) {
+			const WrappedAC = function () {
+				const ctx = new NativeAC(...arguments);
+				trackedContexts.push(ctx);
+				return ctx;
+			};
+			WrappedAC.prototype = NativeAC.prototype;
+			window.AudioContext = WrappedAC;
+			if (window.webkitAudioContext) window.webkitAudioContext = WrappedAC;
+		}
+		function unlockAudio() {
+			for (const ctx of trackedContexts) {
+				if (ctx && ctx.state === 'suspended') {
+					ctx.resume().catch(() => {});
+				}
+			}
+		}
+		window.addEventListener('touchstart', unlockAudio, { passive: true });
+		window.addEventListener('pointerdown', unlockAudio, { passive: true });
+		window.addEventListener('keydown', unlockAudio, { passive: true });
+		window.__TRACOVID_UNLOCK_AUDIO__ = unlockAudio;
+	})();
+	</script>
+
+	<script src="index.js"></script>
+	<script>
+	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":8871776,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const GODOT_THREADS_ENABLED = false;
+	const engine = new Engine(GODOT_CONFIG);
+
+	(function () {
+		const statusOverlay = document.getElementById('status');
+		const progressFill = document.getElementById('progress-fill');
+		const statusText = document.getElementById('status-text');
+		const statusNotice = document.getElementById('status-notice');
+		const tapGate = document.getElementById('tap-gate');
+
+		function showError(err) {
+			console.error(err);
+			statusText.textContent = 'BOOT ERROR';
+			statusNotice.style.display = 'block';
+			statusNotice.textContent = (err && err.message) ? err.message : String(err);
+		}
+
+		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+		if (missing.length !== 0) {
+			showError('Browser missing required features:\n' + missing.join(', '));
+			return;
+		}
+
+		// Verify WebGL2 availability clearly before booting WASM
+		const testCanvas = document.createElement('canvas');
+		const gl2 = testCanvas.getContext('webgl2');
+		if (!gl2) {
+			showError('WebGL2 is required. On iPhone, please use Safari (iOS 15+).');
+			return;
+		}
+
+		engine.startGame({
+			onProgress: function (current, total) {
+				if (total > 0) {
+					const pct = Math.min(100, Math.round((current / total) * 100));
+					progressFill.style.width = Math.max(4, pct) + '%';
+					const curMB = (current / 1048576).toFixed(1);
+					const totMB = (total / 1048576).toFixed(1);
+					statusText.textContent = `LOADING HOSPITAL... ${pct}% (${curMB} / ${totMB} MB)`;
+				} else {
+					statusText.textContent = 'LOADING HOSPITAL ASSETS...';
+				}
+			}
+		}).then(() => {
+			progressFill.style.width = '100%';
+			const dev = window.__TRACOVID_DEVICE__ || {};
+			if (dev.isMobile) {
+				// Clean 1-tap audio unlock gate on iPhone/Mobile so sound works 100% from frame 1!
+				statusText.textContent = 'READY · SOUND UNLOCKS ON TAP';
+				tapGate.style.display = 'block';
+				tapGate.addEventListener('click', () => {
+					if (window.__TRACOVID_UNLOCK_AUDIO__) window.__TRACOVID_UNLOCK_AUDIO__();
+					if (!dev.isIOS && document.documentElement.requestFullscreen) {
+						document.documentElement.requestFullscreen().catch(() => {});
+					}
+					statusOverlay.classList.add('hidden');
+					setTimeout(() => statusOverlay.remove(), 380);
+				}, { once: true });
+			} else {
+				statusOverlay.classList.add('hidden');
+				setTimeout(() => statusOverlay.remove(), 380);
+			}
+		}, showError);
+	})();
+	</script>
+</body>
+</html>
+
