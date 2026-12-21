@@ -1,0 +1,22 @@
+{
+  "name": "TRACOVID: St. Lazarus Hospital",
+  "short_name": "TRACOVID",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#09070c",
+  "theme_color": "#09070c",
+  "icons": [
+    {
+      "src": "index.icon.png",
+      "sizes": "144x144",
+      "type": "image/png"
+    },
+    {
+      "src": "index.apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
