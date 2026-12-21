@@ -461,13 +461,33 @@
 
 		function isFullscreen() {
 			return Boolean(
-				document.fullscreenElement ||
+				window.matchMedia('(display-mode: fullscreen)').matches ||
+                document.fullscreenElement ||
 				document.webkitFullscreenElement ||
 				document.mozFullScreenElement ||
 				document.msFullscreenElement
 			);
 		}
 		window.__TRACOVID_IS_FULLSCREEN__ = isFullscreen;
+        window.__gate = () => {
+            if (isFullscreen()) return true;
+            if (document.getElementById('fsGate')) return false;
+            const gate = document.createElement('div');
+            gate.id='fsGate';
+            gate.style.cssText='position:fixed;inset:0;z-index:99999;background:#030a0ced;color:#a6f8cd;display:grid;place-content:center;text-align:center;padding:5vw;font:18px monospace';
+            gate.innerHTML='<strong>ST. LAZARUS / ADMISSIONS</strong><p>Plein écran requis pour jouer.</p><button style="background:#293833;color:white;border:3px outset #839b91;font:bold 18px monospace;padding:18px">ACTIVER LE PLEIN ÉCRAN</button><p role="status"></p><button style="background:none;color:white;border:0;padding:16px">Retour au menu</button>';
+            document.body.append(gate);
+            gate.lastChild.onclick=()=>gate.remove();
+            gate.querySelector('button').onclick=()=>{
+                window.__TRACOVID_REQUEST_FULLSCREEN__();
+                setTimeout(()=>{
+                    if(isFullscreen()) {gate.remove(); syncViewportSize();}
+                    else gate.querySelector('[role]').textContent='Plein écran non confirmé. Si Safari le refuse, ce navigateur ne permet pas de lancer la partie.';
+                },550);
+            };
+            return false;
+        };
+        document.addEventListener('fullscreenchange',()=>{if(isFullscreen()) document.getElementById('fsGate')?.remove()});
 
 		function syncViewportSize() {
 			const vv = window.visualViewport;
@@ -663,7 +683,7 @@
 
 	<script src="index.js"></script>
 	<script>
-	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6638048,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7141012,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const GODOT_THREADS_ENABLED = false;
 	const engine = new Engine(GODOT_CONFIG);
 
@@ -718,13 +738,11 @@
 			if (window.__TRACOVID_SET_PROGRESS__) window.__TRACOVID_SET_PROGRESS__(100, true);
 			statusText.textContent = 'HÔPITAL PRÊT';
 			if (enterBtn) {
-				enterBtn.textContent = window.__TRACOVID_CAN_FULLSCREEN__
-					? 'JOUER EN PLEIN ÉCRAN'
-					: 'ENTRER DANS L\u2019HÔPITAL';
-				enterBtn.style.display = 'block';
+				enterBtn.textContent = 'ACC?DER AU MENU';
+                enterBtn.style.display = 'block';
 				enterBtn.addEventListener('click', () => {
 					if (window.__TRACOVID_UNLOCK_AUDIO__) window.__TRACOVID_UNLOCK_AUDIO__();
-					if (window.__TRACOVID_REQUEST_FULLSCREEN__) window.__TRACOVID_REQUEST_FULLSCREEN__();
+					
 					statusOverlay.classList.add('hidden');
 					setTimeout(() => {
 						if (window.__TRACOVID_STOP_BOOT_ECG__) window.__TRACOVID_STOP_BOOT_ECG__();
