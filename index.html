@@ -441,7 +441,7 @@
 	<script>
 	(function () {
 		const ua = navigator.userAgent || '';
-		const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+		const isIOS = /iPhone|iPad|iPod/i.test(ua) || ((/Mac/i.test(navigator.platform || '') || /Macintosh/i.test(ua)) && (navigator.maxTouchPoints > 1 || 'ontouchstart' in window));
 		const isAndroid = /Android/i.test(ua);
 		const isTouch = (navigator.maxTouchPoints > 0) || ('ontouchstart' in window);
 		const coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -682,7 +682,7 @@
 
 	<script src="index.js"></script>
 	<script>
-	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6941780,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6941908,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const GODOT_THREADS_ENABLED = false;
 	const engine = new Engine(GODOT_CONFIG);
 
