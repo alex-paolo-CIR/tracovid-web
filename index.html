@@ -472,9 +472,7 @@
         const supported = !!request && document.fullscreenEnabled !== false &&
             (!rootEl.webkitRequestFullscreen || rootEl.requestFullscreen || document.webkitFullscreenEnabled !== false);
         const portrait = () => isMobile && window.innerHeight > window.innerWidth;
-        const installed = () => isMobile && (navigator.standalone === true ||
-            matchMedia('(display-mode: standalone)').matches);
-        const full = () => !!(installed() || matchMedia('(display-mode: fullscreen)').matches ||
+        const full = () => !!(matchMedia('(display-mode: fullscreen)').matches ||
             document.fullscreenElement || document.webkitFullscreenElement ||
             document.mozFullScreenElement || document.msFullscreenElement);
         const ready = () => !portrait() && full();
@@ -491,6 +489,10 @@
         let help = false, gate = false;
         function refresh() {
             if (ready()) { panel.id = 'orientation-help'; gate = false; help = false; }
+            if (isMobile && !document.getElementById('status') && !ready()) {
+                gate = true;
+                panel.id = 'fsGate';
+            }
             const rotate = portrait();
             panel.hidden = !(rotate || help || gate);
             if (panel.hidden) return;
@@ -499,8 +501,7 @@
                 help ? 'Plein écran indisponible' : 'Plein écran requis';
             panel.querySelector('section div').textContent = rotate ?
                 'Passe en paysage pour jouer. Si l’écran ne tourne pas, désactive le verrouillage de la rotation.' :
-                help ? (!isMobile ? 'Autorise le plein écran dans ton navigateur, puis réessaie.' : isIOS ? 'Dans Safari, touche Partager puis Sur l’écran d’accueil. Ouvre ensuite TRACOVID depuis son icône en paysage.' :
-                'Ouvre le lien dans le navigateur du téléphone, hors de l’application, ou installe le jeu depuis le menu du navigateur.') :
+                help ? isMobile ? 'Ce navigateur ne permet pas le plein \u00e9cran ici. Ouvre le lien directement dans un navigateur compatible pour jouer.' : 'Autorise le plein écran dans ton navigateur, puis réessaie.' :
                 'Active le plein écran pour continuer.';
             action.hidden = rotate;
             action.textContent = help ? 'Retour' : 'Activer le plein écran';
@@ -532,6 +533,13 @@
 			document.body.style.height = h + 'px';
 			const canvas = document.getElementById('canvas');
 			if (canvas) {
+				if (isMobile && w > 0 && h > 0) {
+                    // Preserve Retina detail on phones without allocating a tablet-sized 3x buffer.
+                    const ratio = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1450000 / (w*h))));
+                    const bw = Math.round(w * ratio), bh = Math.round(h * ratio);
+                    if (canvas.width !== bw) canvas.width = bw;
+                    if (canvas.height !== bh) canvas.height = bh;
+                }
 				canvas.style.width = w + 'px';
 				canvas.style.height = h + 'px';
 			}
@@ -548,7 +556,7 @@
 		}
 
         window.__TRACOVID_REQUEST_FULLSCREEN__ = function () {
-            if (portrait() || ready()) { refresh(); return; }
+            if (portrait() || full()) { refresh(); return; }
             const failed = () => { if (!full()) { help = true; refresh(); } };
             if (!supported) { failed(); return; }
             try {
@@ -707,8 +715,9 @@
 
 	<script src="index.js"></script>
 	<script>
-	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6822896,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6823040,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const GODOT_THREADS_ENABLED = false;
+	if (window.__TRACOVID_DEVICE__.isMobile) GODOT_CONFIG.canvasResizePolicy = 0;
 	const engine = new Engine(GODOT_CONFIG);
 
 	(function () {
@@ -722,7 +731,7 @@
 		if (statusSub) {
 			statusSub.textContent = dev.isIOS
 				? 'MODE IOS · TACTILE + TIR AUTO'
-				: (dev.isMobile ? 'MODE MOBILE · PLEIN ÉCRAN + TIR AUTO' : 'ST. LAZARUS HOSPITAL · WEBGL2');
+				: (dev.isMobile ? 'MODE MOBILE · TACTILE + TIR AUTO' : 'ST. LAZARUS HOSPITAL · WEBGL2');
 		}
 
 		function showError(err) {
