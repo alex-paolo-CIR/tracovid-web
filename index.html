@@ -474,9 +474,8 @@
             if (document.getElementById('fsGate')) return false;
             const gate = document.createElement('div');
             gate.id='fsGate';
-            gate.style.cssText='position:fixed;inset:0;z-index:99999;background:#030a0ced;color:#a6f8cd;display:grid;place-content:center;text-align:center;padding:5vw;font:18px monospace';
-            gate.innerHTML='<strong>ST. LAZARUS / ADMISSIONS</strong><p>Plein écran requis pour jouer.</p><button style="background:#293833;color:white;border:3px outset #839b91;font:bold 18px monospace;padding:18px">ACTIVER LE PLEIN ÉCRAN</button><p role="status"></p><button style="background:none;color:white;border:0;padding:16px">Retour au menu</button>';
-            document.body.append(gate);
+            gate.style.cssText='position:fixed;inset:0;z-index:99999;background:linear-gradient(#030a0c99,#030a0ce6),url(boot/title_bg.jpg) center/cover;color:#ffda87;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:auto;padding:4dvh 4vw;font:18px ShareTechMono,monospace';
+            gate.innerHTML='<section style="margin-top:auto;width:min(92vw,540px);background:url(boot/panel_chassis.png) center/100% 100%;padding:38px 12px;box-sizing:border-box"><strong style="font:18px SpecialElite,serif">ST. LAZARUS // ADMISSIONS</strong><p style="color:ivory;margin:10px">Plein écran requis pour jouer.</p><button style="background:url(boot/button_hover.png) center/100% 100%;color:white;text-shadow:1px 2px black;border:0;font:17px ShareTechMono,monospace;width:78%;min-height:56px">ACTIVER LE PLEIN ÉCRAN</button><div role="status" style="margin:6px 12%;font-size:15px"></div></section><button style="margin-bottom:auto;background:url(boot/button_normal.png) center/100% 100%;color:white;border:0;font:17px ShareTechMono,monospace;min-height:50px;width:min(72vw,330px)">RETOUR AU MENU</button>';
             gate.lastChild.onclick=()=>gate.remove();
             gate.querySelector('button').onclick=()=>{
                 window.__TRACOVID_REQUEST_FULLSCREEN__();
@@ -683,7 +682,7 @@
 
 	<script src="index.js"></script>
 	<script>
-	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7141012,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6941780,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const GODOT_THREADS_ENABLED = false;
 	const engine = new Engine(GODOT_CONFIG);
 
