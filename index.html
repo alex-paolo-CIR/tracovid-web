@@ -400,7 +400,23 @@
 				height: 52px;
 			}
 		}
-	</style>
+	.orientation-help {
+ position:fixed;inset:0;z-index:110000;display:grid;place-content:center;
+ padding:6vw;text-align:center;background:linear-gradient(#030a0c99,#030a0cef),url(boot/title_bg.jpg) center/cover;
+ color:ivory;font:18px ShareTechMono,monospace;overflow:auto
+}
+.orientation-help[hidden]{display:none}
+.orientation-help section{max-width:440px;padding:32px 26px;background:#101b1df5;border:2px solid #62716c;box-shadow:inset 0 0 0 5px #080f11}
+.orientation-help strong{display:block;color:var(--lime);font:22px SpecialElite,serif;margin:14px 0}
+.orientation-help svg{width:86px;height:68px;color:#ffda87}
+.orientation-help button{font:inherit;color:ivory;background:#273434;border:1px solid #83938d;padding:12px 24px;margin-top:16px}
+@media (max-height:460px) and (orientation:landscape){
+ .boot-logo{max-height:18dvh;object-fit:contain}
+ #enter-btn{letter-spacing:.025em;font-size:clamp(13px,3.8dvh,16px)}
+ .orientation-help section{padding:16px 22px}
+ .orientation-help strong{margin:6px 0}
+}
+</style>
 	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
@@ -451,42 +467,62 @@
 		window.__TRACOVID_SAFE__ = { top: 0, right: 0, bottom: 0, left: 0 };
 
 		const rootEl = document.documentElement;
-		const canFullscreen = Boolean(
-			rootEl.requestFullscreen ||
-			rootEl.webkitRequestFullscreen ||
-			rootEl.mozRequestFullScreen ||
-			rootEl.msRequestFullscreen
-		);
-		window.__TRACOVID_CAN_FULLSCREEN__ = canFullscreen;
-
-		function isFullscreen() {
-			return Boolean(
-				window.matchMedia('(display-mode: fullscreen)').matches ||
-                document.fullscreenElement ||
-				document.webkitFullscreenElement ||
-				document.mozFullScreenElement ||
-				document.msFullscreenElement
-			);
-		}
-		window.__TRACOVID_IS_FULLSCREEN__ = isFullscreen;
+        const request = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen ||
+            rootEl.mozRequestFullScreen || rootEl.msRequestFullscreen;
+        const supported = !!request && document.fullscreenEnabled !== false &&
+            (!rootEl.webkitRequestFullscreen || rootEl.requestFullscreen || document.webkitFullscreenEnabled !== false);
+        const portrait = () => isMobile && window.innerHeight > window.innerWidth;
+        const installed = () => isMobile && (navigator.standalone === true ||
+            matchMedia('(display-mode: standalone)').matches);
+        const full = () => !!(installed() || matchMedia('(display-mode: fullscreen)').matches ||
+            document.fullscreenElement || document.webkitFullscreenElement ||
+            document.mozFullScreenElement || document.msFullscreenElement);
+        const ready = () => !portrait() && full();
+        window.__TRACOVID_CAN_FULLSCREEN__ = !!supported;
+        window.__TRACOVID_IS_FULLSCREEN__ = ready;
+        const panel = document.createElement('div');
+        panel.id = 'orientation-help';
+        panel.className = 'orientation-help'; panel.hidden = true;
+        panel.setAttribute('role','dialog');
+        panel.setAttribute('aria-label','Orientation et plein écran');
+        panel.innerHTML = '<section><svg viewBox="0 0 86 68" fill="none" stroke="currentColor" stroke-width="3"><rect x="11" y="32" width="64" height="32" rx="6"/><path d="M66 40v16M20 24Q39 -6 62 20M61 7l2 15-15-1"/></svg><strong></strong><div></div><button type="button"></button></section>';
+        document.body.appendChild(panel);
+        const action = panel.querySelector('button');
+        let help = false, gate = false;
+        function refresh() {
+            if (ready()) { panel.id = 'orientation-help'; gate = false; help = false; }
+            const rotate = portrait();
+            panel.hidden = !(rotate || help || gate);
+            if (panel.hidden) return;
+            panel.querySelector('svg').style.display = rotate ? 'inline' : 'none';
+            panel.querySelector('strong').textContent = rotate ? 'Tourne ton téléphone' :
+                help ? 'Plein écran indisponible' : 'Plein écran requis';
+            panel.querySelector('section div').textContent = rotate ?
+                'Passe en paysage pour jouer. Si l’écran ne tourne pas, désactive le verrouillage de la rotation.' :
+                help ? (!isMobile ? 'Autorise le plein écran dans ton navigateur, puis réessaie.' : isIOS ? 'Dans Safari, touche Partager puis Sur l’écran d’accueil. Ouvre ensuite TRACOVID depuis son icône en paysage.' :
+                'Ouvre le lien dans le navigateur du téléphone, hors de l’application, ou installe le jeu depuis le menu du navigateur.') :
+                'Active le plein écran pour continuer.';
+            action.hidden = rotate;
+            action.textContent = help ? 'Retour' : 'Activer le plein écran';
+        }
+        action.onclick = () => {
+            if (help) { help = gate = false; panel.id = 'orientation-help'; refresh(); return; }
+            window.__TRACOVID_REQUEST_FULLSCREEN__();
+        };
         window.__gate = () => {
-            if (isFullscreen()) return true;
-            if (document.getElementById('fsGate')) return false;
-            const gate = document.createElement('div');
-            gate.id='fsGate';
-            gate.style.cssText='position:fixed;inset:0;z-index:99999;background:linear-gradient(#030a0c99,#030a0ce6),url(boot/title_bg.jpg) center/cover;color:#ffda87;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:auto;padding:4dvh 4vw;font:18px ShareTechMono,monospace';
-            gate.innerHTML='<section style="margin-top:auto;width:min(92vw,540px);background:url(boot/panel_chassis.png) center/100% 100%;padding:38px 12px;box-sizing:border-box"><strong style="font:18px SpecialElite,serif">ST. LAZARUS // ADMISSIONS</strong><p style="color:ivory;margin:10px">Plein écran requis pour jouer.</p><button style="background:url(boot/button_hover.png) center/100% 100%;color:white;text-shadow:1px 2px black;border:0;font:17px ShareTechMono,monospace;width:78%;min-height:56px">ACTIVER LE PLEIN ÉCRAN</button><div role="status" style="margin:6px 12%;font-size:15px"></div></section><button style="margin-bottom:auto;background:url(boot/button_normal.png) center/100% 100%;color:white;border:0;font:17px ShareTechMono,monospace;min-height:50px;width:min(72vw,330px)">RETOUR AU MENU</button>';
-            gate.lastChild.onclick=()=>gate.remove();
-            gate.querySelector('button').onclick=()=>{
-                window.__TRACOVID_REQUEST_FULLSCREEN__();
-                setTimeout(()=>{
-                    if(isFullscreen()) {gate.remove(); syncViewportSize();}
-                    else gate.querySelector('[role]').textContent='Plein écran non confirmé. Si Safari le refuse, ce navigateur ne permet pas de lancer la partie.';
-                },550);
-            };
+            if (ready()) return true;
+            gate = true;
+            panel.id = 'fsGate';
+            refresh();
             return false;
         };
-        document.addEventListener('fullscreenchange',()=>{if(isFullscreen()) document.getElementById('fsGate')?.remove()});
+        for (const event of ['resize','pageshow','fullscreenchange','webkitfullscreenchange']) {
+            (event.includes('fullscreen') ? document : window).addEventListener(event, () => {
+                if (ready()) panel.id = 'orientation-help';
+                refresh();
+            });
+        }
+        refresh();
 
 		function syncViewportSize() {
 			const vv = window.visualViewport;
@@ -511,32 +547,21 @@
 			}
 		}
 
-		window.__TRACOVID_REQUEST_FULLSCREEN__ = function () {
-			if (isFullscreen()) return;
-			const req =
-				rootEl.requestFullscreen ||
-				rootEl.webkitRequestFullscreen ||
-				rootEl.mozRequestFullScreen ||
-				rootEl.msRequestFullscreen;
-			if (req) {
-				try {
-					const p = req.call(rootEl, { navigationUI: 'hide' });
-					if (p && typeof p.then === 'function') {
-						p.then(() => {
-							if (isMobile && screen.orientation && screen.orientation.lock) {
-								screen.orientation.lock('landscape').catch(() => {});
-							}
-							setTimeout(syncViewportSize, 120);
-						}).catch(() => {});
-					}
-				} catch (_e) {}
-			} else if (isIOS) {
-				try { window.scrollTo(0, 1); } catch (_e) {}
-			}
-		};
+        window.__TRACOVID_REQUEST_FULLSCREEN__ = function () {
+            if (portrait() || ready()) { refresh(); return; }
+            const failed = () => { if (!full()) { help = true; refresh(); } };
+            if (!supported) { failed(); return; }
+            try {
+                const result = request.call(rootEl);
+                if (result && result.catch) result.catch(failed);
+                setTimeout(failed, 2200);
+            } catch (_) { failed(); }
+        };
+        document.addEventListener('fullscreenerror', () => { help = !full(); refresh(); });
+        document.addEventListener('webkitfullscreenerror', () => { help = !full(); refresh(); });
 
 		window.__TRACOVID_TOGGLE_FULLSCREEN__ = function () {
-			if (isFullscreen()) {
+			if (full()) {
 				const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen;
 				if (exit) {
 					try { exit.call(document); } catch (_e) {}
@@ -742,7 +767,7 @@
             return gl;
         };
 gameCanvas.inert = true;
-		let bootReady = false, fadeTimer = 0, retryTimer = 0;
+		let bootReady = false, fadeTimer = 0;
 		const full = window.__TRACOVID_IS_FULLSCREEN__;
 		function updateBoot() {
 			if (!full()) {
@@ -750,16 +775,16 @@ gameCanvas.inert = true;
 				fadeTimer = 0;
 				statusOverlay.classList.remove('hidden');
 				enterBtn.style.display = 'block';
-				enterBtn.textContent = 'ACTIVER LE PLEIN \u00c9CRAN';
+				enterBtn.textContent = window.__TRACOVID_CAN_FULLSCREEN__ ? 'ACTIVER LE PLEIN ÉCRAN' : 'AIDE PLEIN ÉCRAN';
 				return;
 			}
-			clearTimeout(retryTimer);
 			statusNotice.style.display = 'none';
 			enterBtn.style.display = 'none';
 			if (!bootReady || fadeTimer) return;
 			statusOverlay.classList.add('hidden');
 			fadeTimer = setTimeout(() => {
 				if (!full()) return updateBoot();
+				window.removeEventListener('resize', updateBoot);
 				for (const event of events) document.removeEventListener(event, updateBoot);
 				window.__TRACOVID_STOP_BOOT_ECG__?.();
 				statusOverlay.remove();
@@ -768,18 +793,12 @@ gameCanvas.inert = true;
 			}, 450);
 		}
 		const events = ['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'];
+		window.addEventListener('resize', updateBoot);
 		for (const event of events) document.addEventListener(event, updateBoot);
 		enterBtn.addEventListener('click', () => {
 			window.__TRACOVID_REQUEST_FULLSCREEN__();
 			window.__TRACOVID_UNLOCK_AUDIO__?.();
-			clearTimeout(retryTimer);
-			retryTimer = setTimeout(() => {
-				updateBoot();
-				if (!full()) {
-					enterBtn.textContent = 'R\u00c9ESSAYER';
-					statusSub.textContent = 'PLEIN \u00c9CRAN REQUIS POUR LE MENU';
-				}
-			}, 1200);
+            updateBoot();
 		});
 		updateBoot();
 
